@@ -1,0 +1,81 @@
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks,pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},pdfcreator={},pdfproducer={}]{hyperref}
+
+\title{Sustained Activity of Infinite-Volume Activated Random Walk at Criticality in Lean 4}
+\author{Bo Chen\\University of Hong Kong}
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textit{Complete machine-verified Lean 4.35.0 resolution of OpenPhysics Commons problem PC-5215 for every dimension $d \ge 1$ and every finite positive sleep rate $0 < \lambda < \infty$.}
+
+\section*{1. Main Result}
+
+Consider infinite-volume fixed-energy activated random walk (ARW) on the hypercubic lattice $\mathbb{Z}^d$ ($d \ge 1$) with finite sleep rate $0 < \lambda < \infty$ in the standard site-stack formulation of \texttt{PC005215}. Each site holds an independent sequence of instructions taking value \texttt{none} (sleep attempt) with weight $2d\lambda$ and each nearest-neighbor jump direction with weight $1$. Let $\rho_c \in (0, 1)$ satisfy the two-sided universal phase-transition specification \texttt{IsCriticalDensity}: every translation-invariant ergodic all-active initial law $\nu$ with finite mean $\rho(\nu) < \rho_c$ has activity probability $0$, while every such law with $\rho(\nu) > \rho_c$ has activity probability $1$.
+
+\medskip
+\noindent\textbf{Theorem (\texttt{critical\_nonfixation}, PC-5215).}
+\emph{For every dimension $d \ge 1$, every sleep rate $\lambda > 0$, every critical density $\rho_c$ satisfying \texttt{IsCriticalDensity}, and every translation-invariant ergodic all-active initial law $\nu$ with finite mean $\rho(\nu) = \rho_c$, the infinite-volume activity probability equals $1$.}
+
+\medskip
+The standalone Lean 4.35.0 proof file \texttt{submission/Solution.lean} (7,563 lines, 302,879 bytes) proves \texttt{critical\_nonfixation} with zero \texttt{sorry}, zero custom axioms (depending exclusively on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), and passes \texttt{lake comparator} against the official specification.
+
+\section*{2. Proof Architecture}
+
+The proof proceeds by contradiction. Assuming that an ergodic all-active initial law $\nu$ of density $\rho_c \in (0, 1)$ does not stay active almost surely, translation invariance and ergodicity imply almost sure fixation (finite odometer $U(x) < \infty$ at every site $x \in \mathbb{Z}^d$).
+
+\subsection*{2.1. Finite-Volume Harmonic Comparison}
+Put $s = \lambda / (1 + \lambda)$ and let $b(\nu)$ be the probability that the origin is never visited on the full lattice. For any nonempty finite $V \subset \mathbb{Z}^d$ with killed boundary jumps and deterministic active input $\gamma$, let $u_w(\gamma)$ be the terminal sleeper probability at $w \in V$ and $r_i(\gamma)$ the no-visit probability at $i \in V$. For $\eta \le \xi$ on $V$, put $a_i(w) = u_w(\xi + \delta_i) - u_w(\xi)$ and $P_{ij} = \mathbf{1}_{\{i \sim j\}}/(2d)$. Finite-volume active-addition monotonicity and the single-step harmonic expansion yield
+\[
+  a_i(w) \ge 0, \qquad
+  a_i(w) \le r_i(\xi) + \sum_{j \in V} P_{ij} a_j(w), \qquad
+  u_i(\eta) + s\, r_i(\eta) \le u_i(\xi) + a_i(i).
+\]
+Least action implies $\sum_{w \in V} a_i(w) \le 1$ and $\sum_{w \in V} u_w(\xi) \le \sum_{w \in V} \xi_w$. Extending $a_i(w)$ and $r_i(\xi)$ by zero outside $V$ and summing by displacement, $D(z) = \sum_{w \in V} a_{w+z}(w)$ and $H = \sum_{i \in V} r_i(\xi)$ satisfy $D(z) \le H + \frac{1}{2d} \sum_{|e|_1=1} D(z+e)$ and $\sum_z D(z) \le |V|$. Tracking the maximum $M = D(z_*)$ along $n$ steps of a coordinate ray gives $n \sum_{i \in V} a_i(i) \le |V| + C_n H$ for an explicit constant $C_n$ depending only on $d$ and $n$. Averaging over any coupled ergodic pair $\eta \le \xi$ with laws $\nu, \nu'$ and dividing by $|V|$ yields
+\[
+  n\big[\bar{u}_V(\nu) + s\,\bar{r}_V(\nu)\big] \le n\,\rho(\nu') + 1 + C_n\,\bar{r}_V(\nu').
+\]
+For any active law $\nu'$, finite-volume no-visit averages $\bar{r}_{V_N}(\nu') \to 0$ as $V_N = [-N, N]^d \cap \mathbb{Z}^d$ grows, whereas $\bar{r}_{V_N}(\nu) \ge b(\nu)$. Letting $N \to \infty$ at fixed $n$ and then $n \to \infty$ gives
+\[
+  s\,b(\nu) \le \rho(\nu') - \rho(\nu).
+\]
+
+\subsection*{2.2. Mean Mass Conservation Upon Fixation}
+To identify the bulk limit $\lim_{N \to \infty} \bar{u}_{V_N}(\nu) = \mathbb{E}_\nu[Z_0] = \rho(\nu)$ without assuming $\mathbb{E}[U_0] < \infty$, truncate the odometer at $u = U_0 \wedge n$ and let $J_e(m)$ count jumps in direction $e$ among the first $m$ instructions at $0$. Because $\{U_0 > j\}$ is witnessed by a legal finite prefix preceding the $(j+1)$-st toppling at $0$, the centered jump increments are orthogonal, yielding $\mathbb{E}(J_e(u) - pu)^2 \le \mathbb{E}u$ where $p = 1/[2d(1+\lambda)]$. Applying the bounded concave test function $Q(a) = -(pn - a)_+^2$ to departures $A_e = J_e(U_0)$ and arrivals $B_e$ from $-e$ and using translation invariance yields
+\[
+  2p\,\mathbb{E}[(n - u)(\eta_0 - Z_0)] \le 2d\,\mathbb{E}u.
+\]
+Dividing by $n$ and applying dominated convergence gives $\mathbb{E}\eta_0 \le \mathbb{E}Z_0$; combined with the finite-volume upper bound $\bar{u}_{V_N}(\nu) \le \rho(\nu)$, this proves $\mathbb{E}Z_0 = \rho(\nu)$.
+
+Now add independent Bernoulli marks of mean $\delta \in (0, s\,b(\nu))$ to $\nu$. The sprinkled law $\nu'$ remains translation-invariant and ergodic with density $\rho_c + \delta > \rho_c$, hence is almost surely active by \texttt{IsCriticalDensity}. If $b(\nu) > 0$, the comparison $s\,b(\nu) \le \delta$ gives a contradiction. Therefore $b(\nu) = 0$ under assumed critical fixation.
+
+\subsection*{2.3. Vacancies, Finite Rewrite, and Resampling Contradiction}
+Because $\mathbb{E}Z_0 = \rho_c < 1$, ergodicity of the terminal sleeper field implies almost surely infinitely many final vacancies on both sides of every coordinate axis (in particular, arbitrarily many vacancies in both half-spaces in $d=1$ and a vacancy in a punctured box $B \setminus \{0\}$ for $d \ge 2$). Moreover, $\Pr(\eta_0 = 0) \ge 1 - \rho_c > 0$. On the positive-probability event where the origin starts empty and the odometer is finite everywhere, finite-box routing reroutes all initial and imported particles inside $B \setminus \{0\}$ to distinct storage sites or prescribed outgoing boundary slots without ever visiting the origin, producing a valid stabilizing budget with count $0$ at the origin. Local least action implies $U(0) = 0$ on the rewritten stack. Since there are only countably many finite boxes and finite instruction words, independently resampling the stacks inside a fixed witnessing box preserves the environment law while producing $\Pr(U(0) = 0) > 0$, contradicting $b(\nu) = 0$.
+
+\subsection*{2.4. Zero-One Law}
+The activity event is invariant under all lattice translations. By ergodicity of the product of the initial law $\nu$ with the i.i.d.\ instruction stacks, its probability is $0$ or $1$. Excluding fixation proves $\mathrm{activityProbability}(\nu) = 1$.
+
+\section*{3. Machine Verification Summary}
+
+\begin{itemize}
+\item \textbf{Toolchain}: Lean 4.35.0 (\texttt{leanprover/lean4:v4.35.0}, Mathlib).
+\item \textbf{Standalone artifact}: \texttt{submission/Solution.lean} (7,563 lines, 302,879 bytes), assembling all deterministic, finite-volume, mass-conservation, harmonic-comparison, sprinkling, vacancy, finite-rewrite, resampling, and zero-one modules in dependency order.
+\item \textbf{Build and axiom audit}: Fresh compilation of \texttt{submission/Solution.lean} completed cleanly with zero warnings and zero \texttt{sorry}. Running \texttt{\#print axioms critical\_nonfixation} reports exclusively \texttt{[propext, Classical.choice, Quot.sound]}.
+\item \textbf{Declaration comparison}: \texttt{lake comparator} verified exact declaration and axiom agreement against the problem's \texttt{Challenge.lean} specification (\texttt{Lean default kernel accepts the solution / Your solution is okay!}).
+\end{itemize}
+
+\section*{References}
+
+\begin{enumerate}
+\item L. T. Rolla, \emph{Activated Random Walks on $\mathbb{Z}^d$}, Probability Surveys \textbf{17} (2020), 478--544, \href{https://arxiv.org/abs/1906.05037}{arXiv:1906.05037v2}.
+\item M. Junge, H. Kaufman, and J. Meisel, \emph{Scaling limit and density conjecture for activated random walk on the complete graph}, \href{https://arxiv.org/abs/2604.04747}{arXiv:2604.04747v2} (2026).
+\end{enumerate}
+\end{document}
